@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Food CV Dashboard</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --border:    #2a2d3e;
+      --accent:    #f97316;
+      --accent2:   #3b82f6;
+      --green:     #22c55e;
+      --yellow:    #eab308;
+      --red:       #ef4444;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    12px;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: .03em; }
+    header h1 span { color: var(--accent); }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--red); display: inline-block; margin-right: 6px;
+      transition: background .3s;
+    }
+    .status-dot.live { background: var(--green); }
+    .status-label { font-size: .8rem; color: var(--muted); vertical-align: middle; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      grid-template-rows: auto auto;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* ── Camera feed ── */
+    .camera-panel {
+      grid-row: 1 / 3;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .panel-title {
+      padding: 10px 16px;
+      font-size: .8rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    #video-feed {
+      width: 100%; display: block;
+      background: #000;
+      flex: 1;
+      object-fit: contain;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card .panel-title { padding: 0 0 10px 0; border: none; }
+
+    /* ── Metric row ── */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .metric-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .val {
+      font-size: 1.6rem; font-weight: 700; color: var(--accent);
+    }
+    .metric-box .lbl {
+      font-size: .72rem; color: var(--muted); margin-top: 2px;
+    }
+
+    /* ── Orders ── */
+    #orders-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .order-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .order-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .order-id { font-weight: 700; font-size: .9rem; }
+    .wait-badge {
+      background: var(--accent);
+      color: #fff; font-size: .72rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px;
+    }
+    .wait-badge.ready { background: var(--green); }
+
+    /* Stage progress bar */
+    .stage-bar {
+      display: flex; gap: 3px; margin-bottom: 6px;
+    }
+    .stage-seg {
+      flex: 1; height: 6px; border-radius: 3px;
+      background: var(--border);
+      transition: background .4s;
+    }
+    .stage-seg.done { background: var(--green); }
+    .stage-seg.current { background: var(--accent); }
+
+    .stage-label {
+      font-size: .72rem; color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    /* ── Workers ── */
+    #workers-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .worker-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .worker-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--accent2);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: .85rem; flex-shrink: 0;
+    }
+    .worker-info { flex: 1; min-width: 0; }
+    .worker-name { font-size: .85rem; font-weight: 600; }
+    .worker-activity { font-size: .72rem; color: var(--muted); }
+    .activity-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .activity-dot.standing  { background: var(--muted); }
+    .activity-dot.cooking   { background: var(--accent); }
+    .activity-dot.assembling{ background: var(--green); }
+    .activity-dot.packaging { background: var(--yellow); }
+    .activity-dot.serving   { background: var(--accent2); }
+    .activity-dot.reaching  { background: var(--red); }
+
+    /* ── Buttons ── */
+    .btn {
+      cursor: pointer; border: none; border-radius: 8px;
+      font-size: .82rem; font-weight: 600; padding: 8px 14px;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* ── Utilisation bar ── */
+    .util-bar-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 10px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .util-bar-fill {
+      height: 100%; border-radius: 6px;
+      background: linear-gradient(90deg, var(--accent2), var(--green));
+      transition: width .5s;
+    }
+
+    #no-orders, #no-workers {
+      color: var(--muted); font-size: .8rem; text-align: center;
+      padding: 16px 0;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .camera-panel { grid-row: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍔 <span>Fast Food</span> CV Dashboard</h1>
+  <div>
+    <span class="status-dot" id="status-dot"></span>
+    <span class="status-label" id="status-label">Connecting…</span>
+  </div>
+</header>
+
+<div class="main-grid">
+
+  <!-- Camera Feed -->
+  <div class="camera-panel">
+    <div class="panel-title">📷 Live Camera Feed</div>
+    <img id="video-feed" src="/video_feed" alt="Camera feed" />
+  </div>
+
+  <!-- Metrics -->
+  <div class="card">
+    <div class="panel-title">📊 Session Metrics</div>
+    <div class="metric-grid">
+      <div class="metric-box">
+        <div class="val" id="m-workers">0</div>
+        <div class="lbl">Workers Detected</div>
+      </div>
+      <div class="metric-box">
+        <div class="val" id="m-orders">0</div>
+        <div class="lbl">Orders Today</div>
+      </div>
+      <div class="metric-box">
+        <div class="val" id="m-throughput">0</div>
+        <div class="lbl">Orders / Hour</div>
+      </div>
+      <div class="metric-box">
+        <div class="val" id="m-avgtime">—</div>
+        <div class="lbl">Avg Prep Time (s)</div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)">
+        <span>Worker Utilisation</span>
+        <span id="m-util-pct">0%</span>
+      </div>
+      <div class="util-bar-wrap">
+        <div class="util-bar-fill" id="util-bar" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="newOrder()">+ New Order</button>
+      <button class="btn btn-outline" onclick="refreshMetrics()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Orders -->
+  <div class="card">
+    <div class="panel-title">🧾 Active Orders</div>
+    <div id="orders-list">
+      <div id="no-orders">No active orders yet. Click "+ New Order" or start working!</div>
+    </div>
+  </div>
+
+  <!-- Workers -->
+  <div class="card" style="margin-top:0">
+    <div class="panel-title">👷 Workers</div>
+    <div id="workers-list">
+      <div id="no-workers">No workers detected. Point the camera at the kitchen area.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── SSE stream ────────────────────────────────────────────────────────────
+
+const statusDot   = document.getElementById('status-dot');
+const statusLabel = document.getElementById('status-label');
+
+let evtSource = null;
+let reconnectTimer = null;
+
+function connect() {
+  if (evtSource) { evtSource.close(); }
+  evtSource = new EventSource('/stream');
+
+  evtSource.onopen = () => {
+    statusDot.classList.add('live');
+    statusLabel.textContent = 'Live';
+  };
+
+  evtSource.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      updateDashboard(data);
+    } catch (_) {}
+  };
+
+  evtSource.onerror = () => {
+    statusDot.classList.remove('live');
+    statusLabel.textContent = 'Reconnecting…';
+    evtSource.close();
+    reconnectTimer = setTimeout(connect, 3000);
+  };
+}
+
+connect();
+
+// ── Dashboard update ──────────────────────────────────────────────────────
+
+const STAGE_NAMES = ['idle','prep_started','cooking','assembly','packaging','ready'];
+
+function updateDashboard(data) {
+  const m = data.metrics || {};
+
+  // Metrics
+  document.getElementById('m-workers').textContent    = data.person_count ?? 0;
+  document.getElementById('m-orders').textContent     = m.total_orders ?? 0;
+  document.getElementById('m-throughput').textContent = m.throughput_per_hour ?? 0;
+  const avg = m.avg_completion_time_sec;
+  document.getElementById('m-avgtime').textContent    = avg ? avg + 's' : '—';
+
+  const util = m.active_worker_pct ?? 0;
+  document.getElementById('m-util-pct').textContent   = util + '%';
+  document.getElementById('util-bar').style.width     = util + '%';
+
+  // Orders
+  renderOrders(data.orders || []);
+
+  // Workers
+  renderWorkers(m.person_metrics || {});
+}
+
+function renderOrders(orders) {
+  const list = document.getElementById('orders-list');
+  const none = document.getElementById('no-orders');
+
+  if (!orders.length) {
+    list.innerHTML = '';
+    list.appendChild(none);
+    return;
+  }
+
+  list.innerHTML = '';
+  orders.forEach(o => {
+    const isReady = o.stage === 'ready';
+    const waitStr = isReady
+      ? 'Ready!'
+      : o.estimated_wait_sec > 0
+        ? formatTime(o.estimated_wait_sec) + ' left'
+        : '< 1 min';
+
+    const card = document.createElement('div');
+    card.className = 'order-card';
+    card.innerHTML = `
+      <div class="order-header">
+        <span class="order-id">Order #${o.order_id}</span>
+        <span class="wait-badge ${isReady ? 'ready' : ''}">${waitStr}</span>
+      </div>
+      <div class="stage-bar">
+        ${STAGE_NAMES.map((s, i) => {
+          let cls = '';
+          if (i < o.stage_index) cls = 'done';
+          else if (i === o.stage_index) cls = 'current';
+          return `<div class="stage-seg ${cls}" title="${s}"></div>`;
+        }).join('')}
+      </div>
+      <div class="stage-label">${o.stage.replace('_', ' ')} · ${o.elapsed_sec}s elapsed</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function renderWorkers(personMetrics) {
+  const list  = document.getElementById('workers-list');
+  const none  = document.getElementById('no-workers');
+  const ids   = Object.keys(personMetrics);
+
+  if (!ids.length) {
+    list.innerHTML = '';
+    list.appendChild(none);
+    return;
+  }
+
+  list.innerHTML = '';
+  ids.forEach((id, idx) => {
+    const p = personMetrics[id];
+    const initials = `W${idx + 1}`;
+    const actClass = p.activity || 'standing';
+
+    const row = document.createElement('div');
+    row.className = 'worker-row';
+    row.innerHTML = `
+      <div class="worker-avatar">${initials}</div>
+      <div class="worker-info">
+        <div class="worker-name">Worker ${idx + 1}</div>
+        <div class="worker-activity">${p.activity_label || p.activity} · ${p.time_in_activity}s</div>
+      </div>
+      <div class="activity-dot ${actClass}"></div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────
+
+function newOrder() {
+  fetch('/api/orders/new', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => console.log('[order]', d));
+}
+
+function refreshMetrics() {
+  fetch('/api/metrics')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('m-throughput').textContent = d.throughput_per_hour ?? 0;
+    });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+
+function formatTime(secs) {
+  if (secs < 60) return Math.round(secs) + 's';
+  const m = Math.floor(secs / 60);
+  const s = Math.round(secs % 60);
+  return `${m}m ${s}s`;
+}
+</script>
+</body>
+</html>

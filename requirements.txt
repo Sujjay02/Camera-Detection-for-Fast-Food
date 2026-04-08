@@ -1,0 +1,17 @@
+# Fast Food CV — Python dependencies
+# Install with: pip install -r requirements.txt
+
+# Core ML / detection
+ultralytics>=8.0.0       # YOLOv8
+
+# Web server & streaming
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Computer vision
+opencv-python>=4.9.0
+numpy>=1.24.0
+
+# Training extras (install separately if needed)
+# roboflow>=1.1.0         # uncomment for Roboflow dataset download
+# torch>=2.0.0            # PyTorch (usually installed as ultralytics dependency)
